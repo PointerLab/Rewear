@@ -60,17 +60,49 @@ Check our interactive mockup 👉 [Excalidraw Link](https://app.excalidraw.com/l
 | Radix UI                     | Low-level UI primitives                    |
 | React Router                 | Client-side routing                        |
 | @tanstack/react-query        | API data fetching & caching                |
+| Django REST Framework        | Backend API                                |
+| Firebase Authentication      | Sign-in; the API verifies its ID tokens    |
 
 ---
 
 ## 🚀 Getting Started
 
-Clone the project & install dependencies:
+You need Python 3.12+ and Node.js 20+.
 
 ```bash
-git clone https://github.com/Aditya-ps88/Rewear.git
+git clone https://github.com/PointerLab/Rewear.git
 cd Rewear
+```
+
+**Backend** (http://localhost:8000)
+
+```bash
+./backend/setup.sh        # virtualenv, dependencies, .env and migrations
+cd backend
+./venv/bin/python manage.py runserver
+```
+
+Local development uses SQLite. To use Postgres, or before deploying, set the
+variables described in [`backend/.env.example`](backend/.env.example). For access
+to `/admin/`, set `DJANGO_SUPERUSER_PASSWORD` in `backend/.env` and run
+`./venv/bin/python create_superuser.py`.
+
+**Frontend** (http://localhost:5173), in a second terminal
+
+```bash
+cd frontend
 npm install
+npm run dev
+```
+
+If the API is not at `http://localhost:8000/api`, set `VITE_API_URL`
+(see [`frontend/.env.example`](frontend/.env.example)).
+
+### ✅ Checks
+
+```bash
+cd backend && ./venv/bin/python manage.py test
+cd frontend && npm run typecheck && npm run lint && npm run build
 ```
 
 ## 📸 Screenshots
