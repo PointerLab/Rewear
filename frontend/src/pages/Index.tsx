@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Package } from "lucide-react";
 
 export default function Index() {
   const [username, setUsername] = useState("");

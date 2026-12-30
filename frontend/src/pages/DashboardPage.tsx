@@ -42,7 +42,7 @@ const DashboardPage: React.FC = () => {
       setUser(parsedUser);
       
       // Fetch user profile from backend
-      fetchUserProfile(parsedUser.uid);
+      fetchUserProfile();
     } else {
       // No user data, redirect to login
       navigate('/login');
@@ -50,7 +50,7 @@ const DashboardPage: React.FC = () => {
     setLoading(false);
   }, [navigate]);
 
-  const fetchUserProfile = async (uid: string) => {
+  const fetchUserProfile = async () => {
     try {
       // For now, we'll use a mock profile. In a real app, you'd map Firebase UID to Django user ID
       const profile = await apiService.getUserProfile(1); // Mock user ID

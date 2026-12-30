@@ -5,7 +5,8 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { auth } from '../firebase';
-import { signInWithPopup, GoogleAuthProvider, GithubAuthProvider, UserCredential, signInWithEmailAndPassword } from 'firebase/auth';
+import { getErrorMessage } from '../lib/utils';
+import { signInWithPopup, GoogleAuthProvider, GithubAuthProvider, User, UserCredential, signInWithEmailAndPassword } from 'firebase/auth';
 
 interface LoginFormInputs {
   email: string;
@@ -24,7 +25,7 @@ const LoginPage: React.FC = () => {
     },
   });
 
-  const handleSuccessfulLogin = (user: any) => {
+  const handleSuccessfulLogin = (user: User) => {
     // Store user info in localStorage for persistence
     localStorage.setItem('user', JSON.stringify({
       uid: user.uid,
@@ -44,8 +45,8 @@ const LoginPage: React.FC = () => {
     try {
       const result = await signInWithEmailAndPassword(auth, data.email, data.password);
       handleSuccessfulLogin(result.user);
-    } catch (error: any) {
-      setError(error.message || 'Login failed. Please try again.');
+    } catch (error) {
+      setError(getErrorMessage(error, 'Login failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -59,8 +60,8 @@ const LoginPage: React.FC = () => {
     try {
       const result: UserCredential = await signInWithPopup(auth, provider);
       handleSuccessfulLogin(result.user);
-    } catch (error: any) {
-      setError(`Google login failed: ${error.message}`);
+    } catch (error) {
+      setError(getErrorMessage(error, 'Google login failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -74,8 +75,8 @@ const LoginPage: React.FC = () => {
     try {
       const result: UserCredential = await signInWithPopup(auth, provider);
       handleSuccessfulLogin(result.user);
-    } catch (error: any) {
-      setError(`GitHub login failed: ${error.message}`);
+    } catch (error) {
+      setError(getErrorMessage(error, 'GitHub login failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -125,7 +126,7 @@ const LoginPage: React.FC = () => {
             <FormField
               control={form.control}
               name="email"
-              render={({ field }: { field: any }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
@@ -138,7 +139,7 @@ const LoginPage: React.FC = () => {
             <FormField
               control={form.control}
               name="password"
-              render={({ field }: { field: any }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>Password</FormLabel>
                   <FormControl>

@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Heart, Star, User, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Heart, Star, MessageCircle } from 'lucide-react';
 import { ClothingItem } from '../types';
 import { apiService } from '../services/api';
-import { getImageUrl } from '../lib/utils';
-import { getProfilePictureUrl } from '../lib/utils';
+import { getImageUrl, getProfilePictureUrl } from '../lib/utils';
 
 const ItemDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<ClothingItem | null>(null);
   const [loading, setLoading] = useState(true);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
     const fetchItem = async () => {

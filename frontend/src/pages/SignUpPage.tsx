@@ -5,7 +5,8 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { auth } from '../firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { getErrorMessage } from '../lib/utils';
+import { createUserWithEmailAndPassword, updateProfile, User } from 'firebase/auth';
 
 interface SignUpFormInputs {
   username: string;
@@ -26,7 +27,7 @@ const SignUpPage: React.FC = () => {
     },
   });
 
-  const handleSuccessfulSignup = (user: any) => {
+  const handleSuccessfulSignup = (user: User) => {
     // Store user info in localStorage for persistence
     localStorage.setItem('user', JSON.stringify({
       uid: user.uid,
@@ -53,8 +54,8 @@ const SignUpPage: React.FC = () => {
       });
       
       handleSuccessfulSignup(result.user);
-    } catch (error: any) {
-      setError(error.message || 'Signup failed. Please try again.');
+    } catch (error) {
+      setError(getErrorMessage(error, 'Signup failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -76,7 +77,7 @@ const SignUpPage: React.FC = () => {
             <FormField
               control={form.control}
               name="username"
-              render={({ field }: { field: any }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>Username</FormLabel>
                   <FormControl>
@@ -89,7 +90,7 @@ const SignUpPage: React.FC = () => {
             <FormField
               control={form.control}
               name="email"
-              render={({ field }: { field: any }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
@@ -102,7 +103,7 @@ const SignUpPage: React.FC = () => {
             <FormField
               control={form.control}
               name="password"
-              render={({ field }: { field: any }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>Password</FormLabel>
                   <FormControl>
