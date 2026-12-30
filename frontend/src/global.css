@@ -21,7 +21,7 @@
     --popover-foreground: 35 15% 25%;
 
     --primary: 35 45% 65%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 20 33% 22%;
 
     --secondary: 35 20% 90%;
     --secondary-foreground: 35 15% 25%;
@@ -148,6 +148,8 @@
       radial-gradient(circle at 20% 20%, rgba(106, 138, 94, 0.25), transparent 45%),
       radial-gradient(circle at 75% 5%, rgba(216, 195, 165, 0.45), transparent 42%),
       radial-gradient(circle at 50% 75%, rgba(93, 62, 47, 0.16), transparent 52%);
+    -webkit-mask-image: linear-gradient(to bottom, black 45%, transparent);
+    mask-image: linear-gradient(to bottom, black 45%, transparent);
     pointer-events: none;
     z-index: 0;
   }

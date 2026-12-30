@@ -10,6 +10,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import SignUpPage from './pages/SignUpPage';
 import HelpPage from './pages/HelpPage';
+import NotFound from './pages/NotFound';
 
 const AppLayout = () => (
   <div className="min-h-screen bg-eco-cream flex flex-col">
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
       { path: "/dashboard", element: <DashboardPage /> },
       { path: "/signup", element: <SignUpPage /> },
       { path: "/help", element: <HelpPage /> },
+      { path: "*", element: <NotFound /> },
     ],
   },
 ]);

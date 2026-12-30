@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { User, Plus, LucideLeaf, LogOut, ChevronDown } from 'lucide-react';
+import { User, Plus, LucideLeaf, LogOut, ChevronDown, Menu, X } from 'lucide-react';
 import { Button } from './ui/button';
 import { getProfilePictureUrl } from '../lib/utils';
 
@@ -16,7 +16,12 @@ const Navbar: React.FC = () => {
   const location = useLocation();
   const [user, setUser] = useState<UserData | null>(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setShowMobileMenu(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
@@ -100,7 +105,7 @@ const Navbar: React.FC = () => {
           </Link>
         </div>
 
-        <div className="flex items-center">
+        <div className="flex items-center gap-2">
           {user ? (
             <div className="relative" ref={userMenuRef}>
               <button
@@ -146,8 +151,32 @@ const Navbar: React.FC = () => {
               Login
             </Button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setShowMobileMenu(!showMobileMenu)}
+            aria-label={showMobileMenu ? 'Close menu' : 'Open menu'}
+            aria-expanded={showMobileMenu}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-eco-brown hover:bg-white/75 md:hidden"
+          >
+            {showMobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </nav>
+
+      {showMobileMenu && (
+        <div className="mt-2 flex flex-col gap-4 rounded-2xl border border-eco-brown/10 bg-white p-5 shadow-lg md:hidden">
+          <Link to="/browse" className={navLinkClass('/browse')}>
+            Browse
+          </Link>
+          <button type="button" onClick={handleListItemClick} className={`text-left ${navLinkClass('/list-item')}`}>
+            List Item
+          </button>
+          <Link to="/help" className={navLinkClass('/help')}>
+            Help
+          </Link>
+        </div>
+      )}
     </header>
   );
 };
