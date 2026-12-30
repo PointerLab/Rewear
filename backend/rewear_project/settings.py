@@ -164,3 +164,17 @@ CORS_ALLOWED_ORIGINS = env_list(
     'CORS_ALLOWED_ORIGINS',
     'http://localhost:5173,http://127.0.0.1:5173',
 )
+
+
+# API authentication
+FIREBASE_PROJECT_ID = os.getenv('FIREBASE_PROJECT_ID') or 'rewear-895c4'
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rewear.authentication.FirebaseAuthentication',
+        'rest_framework.authentication.SessionAuthentication',  # Django admin users
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
+}

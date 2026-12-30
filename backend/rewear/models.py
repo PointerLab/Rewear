@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    firebase_uid = models.CharField(max_length=128, unique=True, blank=True, null=True, editable=False)
     profile_picture = models.ImageField(upload_to='profile_pictures/', blank=True, null=True)
     bio = models.TextField(blank=True, max_length=500)
     points = models.IntegerField(default=0)
@@ -12,11 +13,6 @@ class UserProfile(models.Model):
     def __str__(self):
         return f"{self.user.username}'s profile"
 
-    @property
-    def profile_picture_url(self):
-        if self.profile_picture:
-            return self.profile_picture.url
-        return '/static/assets/pp.jpg'  # Default profile picture
 
 class ClothingItem(models.Model):
     CATEGORY_CHOICES = [
