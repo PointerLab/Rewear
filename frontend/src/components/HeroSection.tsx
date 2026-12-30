@@ -1,16 +1,8 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Recycle, Sparkles, Shirt, Leaf } from 'lucide-react';
 
 const HeroSection: React.FC = () => {
-  const navigate = useNavigate();
-
-  const handleListItemClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    const userData = localStorage.getItem('user');
-    navigate(userData ? '/list-item' : '/signup');
-  };
-
   return (
     <section className="rewear-mesh relative overflow-hidden px-4 pb-16 pt-10 sm:px-6 lg:px-8 lg:pt-14">
       <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1.08fr_0.92fr]">
@@ -40,7 +32,6 @@ const HeroSection: React.FC = () => {
 
             <Link
               to="/list-item"
-              onClick={handleListItemClick}
               className="inline-flex items-center justify-center rounded-full border border-eco-green-primary/30 bg-white/70 px-7 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-eco-green-primary transition-all hover:-translate-y-0.5 hover:bg-white"
             >
               List Your Item

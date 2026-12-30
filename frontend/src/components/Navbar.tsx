@@ -1,42 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { User, Plus, LucideLeaf, LogOut, ChevronDown, Menu, X } from 'lucide-react';
+import { signOut } from 'firebase/auth';
+import { auth } from '../firebase';
+import { useAuth } from '../hooks/use-auth';
 import { Button } from './ui/button';
 import { getProfilePictureUrl } from '../lib/utils';
-
-interface UserData {
-  uid: string;
-  email: string;
-  displayName: string;
-  photoURL: string;
-}
 
 const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [user, setUser] = useState<UserData | null>(null);
+  const { user, loading } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setShowMobileMenu(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const userData = localStorage.getItem('user');
-
-    if (!userData) {
-      setUser(null);
-      return;
-    }
-
-    try {
-      setUser(JSON.parse(userData));
-    } catch {
-      setUser(null);
-      localStorage.removeItem('user');
-    }
   }, [location.pathname]);
 
   useEffect(() => {
@@ -52,25 +32,13 @@ const Navbar: React.FC = () => {
     };
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('user');
-    setUser(null);
+  const handleLogout = async () => {
     setShowUserMenu(false);
+    await signOut(auth);
     navigate('/login');
   };
 
-  const handleListItemClick = () => {
-    if (user) {
-      navigate('/list-item');
-      return;
-    }
-
-    navigate('/signup');
-  };
-
-  const getProfilePicture = () => {
-    return getProfilePictureUrl();
-  };
+  const displayName = user?.displayName || user?.email?.split('@')[0] || 'Account';
 
   const navLinkClass = (path: string) =>
     `text-sm font-semibold uppercase tracking-[0.14em] transition-colors ${
@@ -88,14 +56,13 @@ const Navbar: React.FC = () => {
         </Link>
 
         <div className="hidden items-center gap-6 md:flex">
-          <button
-            type="button"
-            onClick={handleListItemClick}
+          <Link
+            to="/list-item"
             className="inline-flex items-center gap-1.5 rounded-full bg-eco-brown px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all hover:-translate-y-0.5 hover:bg-eco-brown/90"
           >
             <Plus className="h-3.5 w-3.5" />
             List Item
-          </button>
+          </Link>
 
           <Link to="/browse" className={navLinkClass('/browse')}>
             Browse
@@ -113,12 +80,12 @@ const Navbar: React.FC = () => {
                 className="flex items-center gap-2 rounded-full border border-eco-brown/10 bg-white/75 px-3 py-2 shadow-sm transition-shadow hover:shadow-md"
               >
                 <img
-                  src={getProfilePicture()}
-                  alt={user.displayName || user.email}
+                  src={getProfilePictureUrl(user.photoURL)}
+                  alt={displayName}
                   className="h-7 w-7 rounded-full object-cover"
                 />
                 <span className="max-w-24 truncate text-sm font-semibold text-eco-brown">
-                  {user.displayName || user.email.split('@')[0]}
+                  {displayName}
                 </span>
                 <ChevronDown className="h-4 w-4 text-eco-brown" />
               </button>
@@ -142,7 +109,7 @@ const Navbar: React.FC = () => {
                 </div>
               )}
             </div>
-          ) : (
+          ) : !loading && (
             <Button
               onClick={() => navigate('/login')}
               className="rounded-full bg-eco-tan px-5 text-eco-brown hover:bg-eco-tan/80"
@@ -169,9 +136,9 @@ const Navbar: React.FC = () => {
           <Link to="/browse" className={navLinkClass('/browse')}>
             Browse
           </Link>
-          <button type="button" onClick={handleListItemClick} className={`text-left ${navLinkClass('/list-item')}`}>
+          <Link to="/list-item" className={navLinkClass('/list-item')}>
             List Item
-          </button>
+          </Link>
           <Link to="/help" className={navLinkClass('/help')}>
             Help
           </Link>

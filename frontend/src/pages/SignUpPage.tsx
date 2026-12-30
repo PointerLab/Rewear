@@ -6,7 +6,7 @@ import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { auth } from '../firebase';
 import { getErrorMessage } from '../lib/utils';
-import { createUserWithEmailAndPassword, updateProfile, User } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 
 interface SignUpFormInputs {
   username: string;
@@ -27,19 +27,6 @@ const SignUpPage: React.FC = () => {
     },
   });
 
-  const handleSuccessfulSignup = (user: User) => {
-    // Store user info in localStorage for persistence
-    localStorage.setItem('user', JSON.stringify({
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-    }));
-    
-    // Navigate to dashboard
-    navigate('/dashboard');
-  };
-
   const onSubmit = async (data: SignUpFormInputs) => {
     setLoading(true);
     setError(null);
@@ -53,7 +40,9 @@ const SignUpPage: React.FC = () => {
         displayName: data.username
       });
       
-      handleSuccessfulSignup(result.user);
+      // Refresh the token so the API sees the name when it creates the account.
+      await result.user.getIdToken(true);
+      navigate('/dashboard');
     } catch (error) {
       setError(getErrorMessage(error, 'Signup failed. Please try again.'));
     } finally {

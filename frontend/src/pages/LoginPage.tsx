@@ -6,7 +6,7 @@ import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { auth } from '../firebase';
 import { getErrorMessage } from '../lib/utils';
-import { signInWithPopup, GoogleAuthProvider, GithubAuthProvider, User, UserCredential, signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithPopup, GoogleAuthProvider, GithubAuthProvider, signInWithEmailAndPassword } from 'firebase/auth';
 
 interface LoginFormInputs {
   email: string;
@@ -25,26 +25,13 @@ const LoginPage: React.FC = () => {
     },
   });
 
-  const handleSuccessfulLogin = (user: User) => {
-    // Store user info in localStorage for persistence
-    localStorage.setItem('user', JSON.stringify({
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-    }));
-    
-    // Navigate to dashboard
-    navigate('/dashboard');
-  };
-
   const onSubmit = async (data: LoginFormInputs) => {
     setLoading(true);
     setError(null);
     
     try {
-      const result = await signInWithEmailAndPassword(auth, data.email, data.password);
-      handleSuccessfulLogin(result.user);
+      await signInWithEmailAndPassword(auth, data.email, data.password);
+      navigate('/dashboard');
     } catch (error) {
       setError(getErrorMessage(error, 'Login failed. Please try again.'));
     } finally {
@@ -58,8 +45,8 @@ const LoginPage: React.FC = () => {
     
     const provider = new GoogleAuthProvider();
     try {
-      const result: UserCredential = await signInWithPopup(auth, provider);
-      handleSuccessfulLogin(result.user);
+      await signInWithPopup(auth, provider);
+      navigate('/dashboard');
     } catch (error) {
       setError(getErrorMessage(error, 'Google login failed. Please try again.'));
     } finally {
@@ -73,8 +60,8 @@ const LoginPage: React.FC = () => {
     
     const provider = new GithubAuthProvider();
     try {
-      const result: UserCredential = await signInWithPopup(auth, provider);
-      handleSuccessfulLogin(result.user);
+      await signInWithPopup(auth, provider);
+      navigate('/dashboard');
     } catch (error) {
       setError(getErrorMessage(error, 'GitHub login failed. Please try again.'));
     } finally {

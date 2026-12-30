@@ -1,27 +1,38 @@
 import axios from 'axios';
 import { ClothingItem, SwapRequest, User, UserProfile } from '../types';
 import { mockItems, mockUsers } from '../data/mockData';
+import { auth } from '../firebase';
+import { API_BASE_URL } from '../lib/config';
 
-const API_BASE_URL = 'http://localhost:8000/api';
+/** Sample data is only for when the backend cannot be reached, not for errors it returns. */
+const isBackendUnreachable = (error: unknown) => axios.isAxiosError(error) && !error.response;
+
+const isNotFound = (error: unknown) => axios.isAxiosError(error) && error.response?.status === 404;
 
 // Real API service (for production with Django backend)
 export class RealApiService {
-  private api = axios.create({
-    baseURL: API_BASE_URL,
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
+  private api = axios.create({ baseURL: API_BASE_URL });
 
-  async getItems(category?: string): Promise<ClothingItem[]> {
+  constructor() {
+    this.api.interceptors.request.use(async (config) => {
+      await auth.authStateReady();
+      const token = await auth.currentUser?.getIdToken();
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    });
+  }
+
+  async getItems(type?: string): Promise<ClothingItem[]> {
     try {
-      const params = category ? { category } : {};
+      const params = type ? { type } : {};
       const response = await this.api.get('/items/', { params });
       return response.data;
     } catch (error) {
       console.error('Error fetching items:', error);
-      // Fallback to mock data if API fails
-      return mockItems.filter(item => !category || item.category === category);
+      if (!isBackendUnreachable(error)) throw error;
+      return mockItems.filter(item => !type || item.type === type);
     }
   }
 
@@ -30,32 +41,16 @@ export class RealApiService {
       const response = await this.api.get(`/items/${id}/`);
       return response.data;
     } catch (error) {
+      if (isNotFound(error)) return null;
       console.error('Error fetching item:', error);
-      // Fallback to mock data if API fails
+      if (!isBackendUnreachable(error)) throw error;
       return mockItems.find(item => item.id === id) || null;
     }
   }
 
   async createItem(itemData: FormData | Partial<ClothingItem>): Promise<ClothingItem> {
     try {
-      let response;
-      
-      if (itemData instanceof FormData) {
-        // For file uploads, don't set Content-Type header (browser will set it with boundary)
-        response = await axios.post(`${API_BASE_URL}/items/`, itemData, {
-          headers: {
-            // Remove Content-Type header for FormData
-          },
-        });
-      } else {
-        // For regular JSON data
-        response = await axios.post(`${API_BASE_URL}/items/`, itemData, {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-      }
-      
+      const response = await this.api.post('/items/', itemData);
       return response.data;
     } catch (error) {
       console.error('Error creating item:', error);
@@ -86,19 +81,14 @@ export class RealApiService {
   }
 
   // User Profile methods
-  async getUserProfile(userId: number): Promise<UserProfile | null> {
-    try {
-      const response = await this.api.get(`/profiles/${userId}/`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching user profile:', error);
-      return null;
-    }
+  async getMyProfile(): Promise<UserProfile> {
+    const response = await this.api.get('/profiles/me/');
+    return response.data;
   }
 
-  async updateUserProfile(userId: number, profileData: Partial<UserProfile>): Promise<UserProfile> {
+  async updateUserProfile(profileId: number, profileData: Partial<UserProfile>): Promise<UserProfile> {
     try {
-      const response = await this.api.patch(`/profiles/${userId}/`, profileData);
+      const response = await this.api.patch(`/profiles/${profileId}/`, profileData);
       return response.data;
     } catch (error) {
       console.error('Error updating user profile:', error);
@@ -106,30 +96,22 @@ export class RealApiService {
     }
   }
 
-  async uploadProfilePicture(userId: number, imageFile: File): Promise<void> {
+  async uploadProfilePicture(profileId: number, imageFile: File): Promise<UserProfile> {
     try {
       const formData = new FormData();
       formData.append('profile_picture', imageFile);
-      
-      await axios.post(`${API_BASE_URL}/profiles/${userId}/upload_profile_picture/`, formData, {
-        headers: {
-          // Remove Content-Type header for FormData
-        },
-      });
+
+      const response = await this.api.post(`/profiles/${profileId}/upload_profile_picture/`, formData);
+      return response.data;
     } catch (error) {
       console.error('Error uploading profile picture:', error);
       throw error;
     }
   }
 
-  async getUserItems(userId: number): Promise<ClothingItem[]> {
-    try {
-      const response = await this.api.get(`/profiles/${userId}/get_user_items/`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching user items:', error);
-      return [];
-    }
+  async getUserItems(profileId: number): Promise<ClothingItem[]> {
+    const response = await this.api.get(`/profiles/${profileId}/get_user_items/`);
+    return response.data;
   }
 }
 
@@ -147,10 +129,10 @@ export class MockApiService {
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  async getItems(category?: string): Promise<ClothingItem[]> {
+  async getItems(type?: string): Promise<ClothingItem[]> {
     await this.delay();
-    if (category) {
-      return this.items.filter(item => item.category === category);
+    if (type) {
+      return this.items.filter(item => item.type === type);
     }
     return this.items;
   }

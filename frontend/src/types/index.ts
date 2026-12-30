@@ -1,18 +1,16 @@
 export interface User {
   id: number;
   username: string;
-  email: string;
-  points: number;
-  created_at: string;
-  profile_picture?: string;
-  profile_picture_url?: string;
+  /** Only returned for your own profile. */
+  email?: string;
+  points?: number;
+  created_at?: string;
 }
 
 export interface UserProfile {
   id: number;
   user: User;
-  profile_picture?: string;
-  profile_picture_url: string;
+  profile_picture_url: string | null;
   bio: string;
   points: number;
   created_at: string;
@@ -22,7 +20,7 @@ export interface ClothingItem {
   id: number;
   name: string;
   description: string;
-  image?: string;
+  image?: string | null;
   category: 'top' | 'bottom' | 'footwear' | 'accessory' | 'other';
   type: 'men' | 'women' | 'kids' | 'unisex';
   size: string;

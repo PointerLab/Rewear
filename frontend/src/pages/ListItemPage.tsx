@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Upload, X } from 'lucide-react';
+import { useAuth } from '../hooks/use-auth';
 import { apiService } from '../services/api';
 
-interface FormData {
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // Same limit as the API
+
+interface ItemFormValues {
   name: string;
   description: string;
   category: string;
@@ -16,9 +19,11 @@ interface FormData {
 
 const ListItemPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [images, setImages] = useState<File[]>([]);
-  const [formData, setFormData] = useState<FormData>({
+  const [error, setError] = useState<string | null>(null);
+  const [image, setImage] = useState<File | null>(null);
+  const [formData, setFormData] = useState<ItemFormValues>({
     name: '',
     description: '',
     category: 'top',
@@ -29,16 +34,23 @@ const ListItemPage: React.FC = () => {
     status: 'available',
   });
 
+  const previewUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image]);
+
   useEffect(() => {
-    const userData = localStorage.getItem('user');
-    if (!userData) {
-      navigate('/signup');
-    }
-  }, [navigate]);
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!image) {
+      setError('Please add a photo of your item.');
+      return;
+    }
+
     setLoading(true);
+    setError(null);
 
     try {
       // Create FormData to send files
@@ -49,10 +61,7 @@ const ListItemPage: React.FC = () => {
         submitData.append(key, value);
       });
       
-      // Add the first image (Django model only supports one image for now)
-      if (images.length > 0) {
-        submitData.append('image', images[0]);
-      }
+      submitData.append('image', image);
 
       // Send to backend
       await apiService.createItem(submitData);
@@ -61,23 +70,27 @@ const ListItemPage: React.FC = () => {
       navigate('/browse');
     } catch (error) {
       console.error('Error creating item:', error);
-      alert('Failed to create item. Please try again.');
+      setError('Failed to create item. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files) {
-      const newImages = Array.from(files);
-      setImages([...images, ...newImages].slice(0, 1)); // Only allow 1 image for now
+    const file = e.target.files?.[0];
+    e.target.value = ''; // Let the same file be picked again after removing it
+    if (!file) return;
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      setError('Photos must be 5 MB or smaller.');
+      return;
     }
+    setError(null);
+    setImage(file);
   };
 
-  const removeImage = (index: number) => {
-    setImages(images.filter((_, i) => i !== index));
-  };
+  if (authLoading) return null;
+  if (!user) return <Navigate to="/signup" replace />;
 
   return (
     <div className="min-h-screen bg-eco-cream py-8">
@@ -97,6 +110,7 @@ const ListItemPage: React.FC = () => {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-green-primary focus:border-transparent"
                 value={formData.name}
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
+                maxLength={100}
                 placeholder="e.g., Vintage Denim Jacket"
               />
             </div>
@@ -165,6 +179,7 @@ const ListItemPage: React.FC = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-green-primary focus:border-transparent"
                   value={formData.size}
                   onChange={(e) => setFormData({...formData, size: e.target.value})}
+                  maxLength={10}
                   placeholder="e.g., M, L, XL, 42"
                 />
               </div>
@@ -196,6 +211,7 @@ const ListItemPage: React.FC = () => {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-green-primary focus:border-transparent"
                 value={formData.tags}
                 onChange={(e) => setFormData({...formData, tags: e.target.value})}
+                maxLength={100}
                 placeholder="e.g., vintage, denim, casual"
               />
             </div>
@@ -212,7 +228,7 @@ const ListItemPage: React.FC = () => {
                   <div className="text-center">
                     <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
                     <span className="text-sm text-gray-600">
-                      {images.length > 0 ? 'Click to change photo' : 'Click to upload photo'}
+                      {image ? 'Click to change photo' : 'Click to upload photo'}
                     </span>
                   </div>
                   <input
@@ -225,30 +241,28 @@ const ListItemPage: React.FC = () => {
               </div>
 
               {/* Image Preview */}
-              {images.length > 0 && (
-                <div className="grid grid-cols-1 gap-2">
-                  {images.map((image, index) => (
-                    <div key={index} className="relative">
-                      <img
-                        src={URL.createObjectURL(image)}
-                        alt={`Upload ${index + 1}`}
-                        className="w-full h-32 object-cover rounded-lg"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(index)}
-                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
+              {previewUrl && (
+                <div className="relative">
+                  <img src={previewUrl} alt="Your item" className="w-full h-32 object-cover rounded-lg" />
+                  <button
+                    type="button"
+                    onClick={() => setImage(null)}
+                    aria-label="Remove photo"
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </div>
               )}
             </div>
 
             {/* Submit Button */}
             <div className="pt-6">
+              {error && (
+                <p role="alert" className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                  {error}
+                </p>
+              )}
               <button
                 type="submit"
                 disabled={loading}

@@ -9,30 +9,34 @@ const BrowsePage: React.FC = () => {
   const [items, setItems] = useState<ClothingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [searchParams] = useSearchParams();
+  const [error, setError] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCategory = searchParams.get('category') ?? '';
 
   useEffect(() => {
-    const category = searchParams.get('category');
-    if (category) {
-      setSelectedCategory(category);
-    }
-  }, [searchParams]);
+    let cancelled = false;
 
-  useEffect(() => {
     const fetchItems = async () => {
       setLoading(true);
+      setError(false);
       try {
         const fetchedItems = await apiService.getItems(selectedCategory || undefined);
-        setItems(fetchedItems);
+        if (!cancelled) setItems(fetchedItems);
       } catch (error) {
         console.error('Error fetching items:', error);
+        if (!cancelled) {
+          setItems([]);
+          setError(true);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchItems();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedCategory]);
 
   const filteredItems = items.filter(item =>
@@ -71,7 +75,7 @@ const BrowsePage: React.FC = () => {
               <select
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-green-primary focus:border-transparent"
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => setSearchParams(e.target.value ? { category: e.target.value } : {})}
               >
                 <option value="">All Thrift Categories</option>
                 <option value="men">Men</option>
@@ -109,7 +113,11 @@ const BrowsePage: React.FC = () => {
               ))}
             </div>
 
-            {filteredItems.length === 0 && (
+            {error && (
+              <p className="text-center py-12 text-red-700">We couldn't load listings. Please try again.</p>
+            )}
+
+            {!error && filteredItems.length === 0 && (
               <div className="text-center py-12">
                 <p className="text-gray-500 text-lg">No thrift picks match your current filters.</p>
                 <p className="text-gray-400 mt-2">Try broadening your search for more affordable options.</p>

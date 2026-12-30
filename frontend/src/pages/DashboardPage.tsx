@@ -1,92 +1,85 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { signOut } from 'firebase/auth';
+import { auth } from '../firebase';
+import { useAuth } from '../hooks/use-auth';
+import { ClothingItem, UserProfile } from '../types';
 import { Button } from '../components/ui/button';
 import { LogOut, User, Mail, Star, Camera, Edit } from 'lucide-react';
 import { getProfilePictureUrl } from '../lib/utils';
 import { apiService } from '../services/api';
 
-interface UserData {
-  uid: string;
-  email: string;
-  displayName: string;
-  photoURL: string;
-}
-
-interface UserProfile {
-  id: number;
-  user: {
-    id: number;
-    username: string;
-    email: string;
-  };
-  profile_picture?: string;
-  profile_picture_url: string;
-  bio: string;
-  points: number;
-  created_at: string;
-}
-
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<UserData | null>(null);
+  const { user, loading } = useAuth();
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<ClothingItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [showProfileEdit, setShowProfileEdit] = useState(false);
+  const [bioDraft, setBioDraft] = useState<string | null>(null);
+  const [savingBio, setSavingBio] = useState(false);
+  const uid = user?.uid;
 
   useEffect(() => {
-    // Get user data from localStorage
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
-      
-      // Fetch user profile from backend
-      fetchUserProfile();
-    } else {
-      // No user data, redirect to login
-      navigate('/login');
-    }
-    setLoading(false);
-  }, [navigate]);
+    if (!uid) return;
+    let cancelled = false;
 
-  const fetchUserProfile = async () => {
-    try {
-      // For now, we'll use a mock profile. In a real app, you'd map Firebase UID to Django user ID
-      const profile = await apiService.getUserProfile(1); // Mock user ID
-      if (profile) {
+    const fetchDashboard = async () => {
+      try {
+        const profile = await apiService.getMyProfile();
+        if (cancelled) return;
         setUserProfile(profile);
+
+        const ownItems = await apiService.getUserItems(profile.id);
+        if (!cancelled) setItems(ownItems);
+      } catch (error) {
+        console.error('Error loading dashboard:', error);
+        if (!cancelled) setError("We couldn't load your profile. Please try again later.");
       }
-    } catch (error) {
-      console.error('Error fetching user profile:', error);
-    }
-  };
+    };
+
+    fetchDashboard();
+    return () => {
+      cancelled = true;
+    };
+  }, [uid]);
 
   const handleProfilePictureUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file || !userProfile) return;
 
     setUploading(true);
+    setError(null);
     try {
-      await apiService.uploadProfilePicture(userProfile.id, file);
-      
-      // Refresh profile data
-      const updatedProfile = await apiService.getUserProfile(userProfile.id);
-      if (updatedProfile) {
-        setUserProfile(updatedProfile);
-      }
-    } catch (error) {
-      console.error('Error uploading profile picture:', error);
-      alert('Failed to upload profile picture. Please try again.');
+      const updated = await apiService.uploadProfilePicture(userProfile.id, file);
+      setUserProfile({ ...userProfile, profile_picture_url: updated.profile_picture_url });
+    } catch {
+      setError('Failed to upload profile picture. Use an image of 5 MB or less and try again.');
     } finally {
       setUploading(false);
     }
   };
 
-  const handleLogout = () => {
-    // Clear user data from localStorage
-    localStorage.removeItem('user');
-    // Redirect to login page
+  const handleBioSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!userProfile || bioDraft === null) return;
+
+    setSavingBio(true);
+    setError(null);
+    try {
+      const updated = await apiService.updateUserProfile(userProfile.id, { bio: bioDraft });
+      setUserProfile({ ...userProfile, bio: updated.bio });
+      setBioDraft(null);
+    } catch {
+      setError('Failed to save your bio. Please try again.');
+    } finally {
+      setSavingBio(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
     navigate('/login');
   };
 
@@ -98,15 +91,10 @@ const DashboardPage: React.FC = () => {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-eco-cream">
-        <div className="text-eco-brown">Please log in to access your dashboard.</div>
-      </div>
-    );
-  }
+  if (!user) return <Navigate to="/login" replace />;
 
-  const profilePictureUrl = userProfile ? getProfilePictureUrl(userProfile.profile_picture_url) : getProfilePictureUrl();
+  const displayName = user.displayName || user.email || 'there';
+  const profilePictureUrl = getProfilePictureUrl(userProfile?.profile_picture_url || user.photoURL);
 
   return (
     <div className="min-h-screen bg-eco-cream py-8">
@@ -118,7 +106,7 @@ const DashboardPage: React.FC = () => {
               <div className="relative">
                 <img 
                   src={profilePictureUrl}
-                  alt={user.displayName || user.email}
+                  alt={displayName}
                   className="w-16 h-16 rounded-full object-cover"
                 />
                 <label className="absolute -bottom-1 -right-1 bg-eco-green-primary text-white rounded-full p-1 cursor-pointer hover:bg-eco-green-primary/90 transition-colors">
@@ -128,7 +116,7 @@ const DashboardPage: React.FC = () => {
                     accept="image/*"
                     className="hidden"
                     onChange={handleProfilePictureUpload}
-                    disabled={uploading}
+                    disabled={uploading || !userProfile}
                   />
                 </label>
                 {uploading && (
@@ -139,7 +127,7 @@ const DashboardPage: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-eco-brown">
-                  Welcome back, {user.displayName || user.email}!
+                  Welcome back, {displayName}!
                 </h1>
                 <p className="text-gray-600">Manage your ReWear account</p>
               </div>
@@ -155,6 +143,12 @@ const DashboardPage: React.FC = () => {
           </div>
         </div>
 
+        {error && (
+          <p role="alert" className="mb-8 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+            {error}
+          </p>
+        )}
+
         {/* Dashboard Content */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Profile Info */}
@@ -167,11 +161,12 @@ const DashboardPage: React.FC = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setShowProfileEdit(!showProfileEdit)}
+                onClick={() => setBioDraft(bioDraft === null ? userProfile?.bio ?? '' : null)}
+                disabled={!userProfile}
                 className="flex items-center space-x-1"
               >
                 <Edit className="h-4 w-4" />
-                <span>Edit</span>
+                <span>{bioDraft === null ? 'Edit' : 'Cancel'}</span>
               </Button>
             </div>
             <div className="space-y-3">
@@ -193,7 +188,23 @@ const DashboardPage: React.FC = () => {
               {userProfile && (
                 <div>
                   <span className="text-sm text-gray-500">Bio</span>
-                  <p className="text-sm text-gray-600">{userProfile.bio || 'No bio yet'}</p>
+                  {bioDraft === null ? (
+                    <p className="text-sm text-gray-600">{userProfile.bio || 'No bio yet'}</p>
+                  ) : (
+                    <form onSubmit={handleBioSave} className="mt-1 space-y-2">
+                      <textarea
+                        aria-label="Bio"
+                        rows={3}
+                        maxLength={500}
+                        value={bioDraft}
+                        onChange={(e) => setBioDraft(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-green-primary focus:border-transparent"
+                      />
+                      <Button type="submit" size="sm" disabled={savingBio}>
+                        {savingBio ? 'Saving...' : 'Save'}
+                      </Button>
+                    </form>
+                  )}
                 </div>
               )}
             </div>
@@ -207,29 +218,29 @@ const DashboardPage: React.FC = () => {
             </h3>
             <div className="text-center">
               <div className="text-4xl font-bold text-eco-green-primary mb-2">
-                {userProfile?.points || 120}
+                {userProfile?.points ?? 0}
               </div>
               <p className="text-gray-600">Earn points by swapping items!</p>
             </div>
           </div>
 
-          {/* Recent Activity */}
+          {/* Listings */}
           <div className="bg-white rounded-lg shadow-md p-6">
-            <h3 className="text-lg font-semibold text-eco-brown mb-4">Recent Activity</h3>
-            <div className="space-y-3">
-              <div className="text-sm text-gray-600">
-                <p>• Listed a new item</p>
-                <p className="text-xs text-gray-400">2 hours ago</p>
-              </div>
-              <div className="text-sm text-gray-600">
-                <p>• Completed a swap</p>
-                <p className="text-xs text-gray-400">1 day ago</p>
-              </div>
-              <div className="text-sm text-gray-600">
-                <p>• Earned 50 points</p>
-                <p className="text-xs text-gray-400">3 days ago</p>
-              </div>
-            </div>
+            <h3 className="text-lg font-semibold text-eco-brown mb-4">Your Listings</h3>
+            {items.length > 0 ? (
+              <ul className="space-y-3">
+                {items.slice(0, 5).map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                    <Link to={`/item/${item.id}`} className="truncate text-eco-brown hover:underline">
+                      {item.name}
+                    </Link>
+                    <span className="text-xs text-gray-400 capitalize">{item.status}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gray-600">You haven't listed anything yet.</p>
+            )}
           </div>
         </div>
 
