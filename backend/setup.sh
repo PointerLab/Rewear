@@ -1,13 +1,23 @@
 #!/bin/bash
 # This script sets up the backend server for the Rewear project.
+set -euo pipefail
+cd "$(dirname "$0")"
 
-# Install dependencies
+if [ ! -x venv/bin/python ]; then
+    echo "Creating virtual environment..."
+    python3 -m venv venv
+fi
+
 echo "Installing dependencies..."
-./venv/bin/pip install -r requirements.txt
+./venv/bin/python -m pip install -r requirements.txt
 
-# Run database migrations
+if [ ! -f .env ]; then
+    echo "Creating .env from .env.example..."
+    cp .env.example .env
+fi
+
 echo "Running database migrations..."
 ./venv/bin/python manage.py migrate
 
 echo "Setup complete. You can now run the server with:"
-echo "./venv/bin/python manage.py runserver"
+echo "./backend/venv/bin/python backend/manage.py runserver"
